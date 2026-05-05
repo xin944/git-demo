@@ -1,0 +1,131 @@
+import pygame
+import random
+import sys
+import os
+
+# 初始化 pygame
+pygame.init()
+
+# 游戏配置
+WIDTH, HEIGHT = 600, 400
+BLOCK_SIZE = 20
+SPEED = 10
+
+# 颜色定义
+BLACK = (0, 0, 0)
+WHITE = (255, 255, 255)
+RED = (255, 0, 0)
+GREEN = (0, 255, 0)
+
+# 创建窗口
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("贪吃蛇小游戏")
+
+# 时钟控制帧率
+clock = pygame.time.Clock()
+
+# 字体设置：彻底避开 SysFont(None, ...) 写法
+try:
+    # 优先尝试系统自带字体
+    if os.name == "nt":
+        font_path = "C:/Windows/Fonts/msyh.ttc"
+    else:
+        font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    font = pygame.font.Font(font_path, 30)
+except:
+    # 兜底方案：使用内置字体渲染（不依赖外部文件）
+    font = pygame.font.SysFont("arial", 30)
+
+def show_score(score):
+    """显示当前分数"""
+    text = font.render(f"分数: {score}", True, WHITE)
+    screen.blit(text, [10, 10])
+
+def game_loop():
+    # 初始蛇头位置与方向
+    x, y = WIDTH / 2, HEIGHT / 2
+    dx, dy = BLOCK_SIZE, 0
+
+    # 蛇身列表，存储所有方块坐标
+    snake = []
+    length = 1
+
+    # 生成食物位置
+    food_x = round(random.randrange(0, WIDTH - BLOCK_SIZE) / BLOCK_SIZE) * BLOCK_SIZE
+    food_y = round(random.randrange(0, HEIGHT - BLOCK_SIZE) / BLOCK_SIZE) * BLOCK_SIZE
+
+    game_over = False
+
+    while not game_over:
+        # 处理退出和按键事件
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_LEFT and dx == 0:
+                    dx = -BLOCK_SIZE
+                    dy = 0
+                elif event.key == pygame.K_RIGHT and dx == 0:
+                    dx = BLOCK_SIZE
+                    dy = 0
+                elif event.key == pygame.K_UP and dy == 0:
+                    dy = -BLOCK_SIZE
+                    dx = 0
+                elif event.key == pygame.K_DOWN and dy == 0:
+                    dy = BLOCK_SIZE
+                    dx = 0
+
+        # 边界碰撞检测
+        if x < 0 or x >= WIDTH or y < 0 or y >= HEIGHT:
+            game_over = True
+
+        # 更新蛇头位置
+        x += dx
+        y += dy
+
+        # 填充背景
+        screen.fill(BLACK)
+
+        # 绘制食物
+        pygame.draw.rect(screen, RED, [food_x, food_y, BLOCK_SIZE, BLOCK_SIZE])
+
+        # 更新蛇身
+        snake.append((x, y))
+        if len(snake) > length:
+            del snake[0]
+
+        # 自身碰撞检测
+        for segment in snake[:-1]:
+            if segment == (x, y):
+                game_over = True
+
+        # 绘制蛇
+        for segment in snake:
+            pygame.draw.rect(screen, GREEN, [segment[0], segment[1], BLOCK_SIZE - 2, BLOCK_SIZE - 2])
+
+        # 显示分数
+        show_score(length - 1)
+
+        # 更新画面
+        pygame.display.update()
+
+        # 吃到食物逻辑
+        if x == food_x and y == food_y:
+            length += 1
+            food_x = round(random.randrange(0, WIDTH - BLOCK_SIZE) / BLOCK_SIZE) * BLOCK_SIZE
+            food_y = round(random.randrange(0, HEIGHT - BLOCK_SIZE) / BLOCK_SIZE) * BLOCK_SIZE
+
+        # 控制游戏速度
+        clock.tick(SPEED)
+
+    # 游戏结束画面
+    screen.fill(BLACK)
+    game_over_text = font.render("游戏结束！按任意键退出", True, RED)
+    screen.blit(game_over_text, [WIDTH/6, HEIGHT/3])
+    show_score(length - 1)
+    pygame.display.update()
+    pygame.time.wait(2000)
+
+if __name__ == "__main__":
+    game_loop()
